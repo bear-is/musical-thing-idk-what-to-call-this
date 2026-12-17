@@ -1,0 +1,8 @@
+# + torch (CUDA build, see requirements.txt); beat_this is optional (falls back to librosa's beat tracker)
+librosa
+scipy
+av
+numpy
+requests
+matplotlib
+beat_this @ git+https://github.com/CPJKU/beat_this

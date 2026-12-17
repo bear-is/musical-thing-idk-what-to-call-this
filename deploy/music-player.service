@@ -1,0 +1,18 @@
+# Example systemd unit. Adjust User, paths and the bind address, then copy to /etc/systemd/system/.
+# There is no login in the app: bind it to 127.0.0.1 or an address on a private network you trust, never a public one.
+[Unit]
+Description=Music player (web app + API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=musicplayer
+WorkingDirectory=/opt/music-player
+Environment=MUSIC_ROOT=/srv/music
+Environment=MUSIC_CACHE=/var/lib/music-player
+ExecStart=/opt/music-player/.venv/bin/uvicorn server:app --host 127.0.0.1 --port 8090
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

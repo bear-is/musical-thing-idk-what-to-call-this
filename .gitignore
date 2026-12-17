@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+.venv*/
+venv/
+.env
+.env.*
+
+# generated data (MUSIC_CACHE defaults to ./cache)
+cache/
+*.jsonl
+library.json
+palettes.json
+overrides.json
+proposals.json
+scripts/
+
+# media: no music, renders or reference material in the repo
+media/
+songs/
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.opus
+*.wav
+*.aac
+*.mp4
+*.aep
+
+# tooling
+node_modules/
+.DS_Store

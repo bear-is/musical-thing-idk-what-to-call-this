@@ -1,0 +1,7 @@
+# + torch and torchaudio (CUDA builds, see requirements.txt)
+transformers
+demucs
+uroman
+av
+numpy
+requests

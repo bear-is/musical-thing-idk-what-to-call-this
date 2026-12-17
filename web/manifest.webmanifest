@@ -1,0 +1,8 @@
+{
+  "name": "Music",
+  "short_name": "Music",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07070c",
+  "theme_color": "#07070c"
+}

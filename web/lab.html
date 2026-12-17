@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07070c">
+<title>Playground</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Three columns: tags | live ring | look controls. Stacks on a phone. Single dark look by choice. */
+  :root {
+    --bg: #07070c; --panel: #0d0c15; --raise: #15131f; --line: rgba(255,255,255,0.08);
+    --fg: #eceaf4; --dim: #8d8aa3; --accent: #8be9ff;
+    --display: "Chakra Petch", "Avenir Next", system-ui, sans-serif; --text: "Inter", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 14px/1.4 var(--text); display: grid;
+    grid-template-columns: 290px 1fr 340px; grid-template-rows: 100%; overflow: hidden; }
+  [hidden] { display: none !important; }
+  button, select, input { font: inherit; color: inherit; }
+  .col { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+  .col.left { border-right: 1px solid var(--line); }
+  .col.right { border-left: 1px solid var(--line); overflow-y: auto; }
+  .head { padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  h1 { font: 600 20px var(--display); margin: 0; letter-spacing: .02em; }
+  h2 { font: 600 12px var(--text); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin: 18px 0 8px; }
+  a { color: var(--accent); text-decoration: none; font-size: 12.5px; }
+  .tags { list-style: none; margin: 0; padding: 0 8px 12px; overflow-y: auto; flex: 1; min-height: 0; }
+  .tag { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+  .tag:hover { background: rgba(255,255,255,0.04); }
+  .tag[aria-selected="true"] { background: rgba(139,233,255,0.1); }
+  .tag .n { font-weight: 500; }
+  .tag .g { font-size: 11.5px; color: var(--dim); }
+  .tag .c { font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
+  .tag .p { grid-column: 2; font-size: 11px; text-align: right; color: var(--accent); }
+  .tag .p.none { color: #ffcf6b; }
+  .examples { border-top: 1px solid var(--line); padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); max-height: 42%; overflow-y: auto; }
+  .ex { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 4px; border-radius: 6px; cursor: pointer; }
+  .ex:hover { background: rgba(255,255,255,0.04); }
+  .ex .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex .a { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex .s { font-size: 11px; color: var(--dim); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex.on .t { color: var(--accent); }
+
+  #stage { position: relative; background: #000; min-width: 0; }
+  #ring { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .now { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 20px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; align-items: center; justify-content: center;
+    background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+  .now .txt { min-width: 0; text-align: center; }
+  .now .t1 { font: 600 18px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now .t2 { font-size: 12.5px; color: var(--dim); }
+
+  .form { padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .field { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; margin: 7px 0; }
+  .field label { font-size: 12px; color: var(--dim); }
+  select, input[type=text] { width: 100%; min-width: 0; background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 7px 8px; }
+  select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chips button { background: var(--raise); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: var(--fg); color: #0a0a10; border-color: var(--fg); }
+  .checks { display: flex; gap: 14px; margin: 10px 0; font-size: 13px; }
+  .checks input { accent-color: var(--accent); }
+  .btn { background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 600; font-size: 13px; }
+  .btn.primary { background: var(--accent); color: #05222a; border-color: transparent; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ico { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--fg); color: #0a0a10; display: grid; place-items: center; cursor: pointer; flex: none; }
+  .ico svg { width: 18px; height: 18px; fill: currentColor; }
+  .pal { display: grid; grid-template-columns: 14px 1fr auto auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--raise); margin: 5px 0; }
+  .pal.editing { outline: 1px solid var(--accent); }
+  .pal .sw { width: 14px; height: 14px; border-radius: 50%; }
+  .pal .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pal button { background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 12px; padding: 2px 4px; }
+  .pal button:hover { color: var(--fg); }
+  .status { font-size: 12px; color: var(--dim); min-height: 1.4em; margin-top: 8px; }
+  h3.grp { font: 600 11px var(--text); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 16px 0 4px; opacity: .8; }
+  details summary { cursor: pointer; font-size: 12.5px; color: var(--dim); margin: 10px 0 6px; }
+  .alsotags { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-size: 12.5px; }
+  .alsotags label { display: flex; gap: 6px; align-items: center; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .sw1 { position: relative; width: 38px; height: 38px; }
+  .sw1 input[type=color], #f-accent { width: 38px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+  .sw1 button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: var(--raise); color: var(--dim); font-size: 11px; line-height: 18px; padding: 0; cursor: pointer; }
+  .sw1 button:hover { color: var(--fg); }
+  .btn.small { padding: 5px 9px; font-size: 12px; font-weight: 500; }
+  .inl { font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
+  .presetHead { font-size: 11.5px; color: var(--dim); margin: 8px 0 4px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .preset { display: grid; gap: 3px; text-align: left; background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 6px; cursor: pointer; min-width: 0; }
+  .preset .bar { height: 10px; border-radius: 4px; }
+  .preset .nm { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .preset .why { font-size: 10.5px; color: var(--dim); line-height: 1.3; }
+  #feelPresets .preset { grid-column: 1 / -1; }
+  .chips .sep { flex-basis: 100%; font-size: 11.5px; color: var(--dim); margin-top: 4px; }
+  .from { font-size: 12.5px; color: var(--accent); margin: 10px 0 0; }
+  .empty { color: var(--dim); font-size: 12.5px; padding: 4px 0; }
+
+  .explore { background: var(--raise); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 12px 0 4px; }
+  .explore .row { display: flex; gap: 6px; align-items: center; }
+  .explore .row .btn { padding: 8px 10px; white-space: nowrap; }
+  .explore .hint { font-size: 11.5px; color: var(--dim); margin: 6px 0 0; }
+  .vote { min-width: 40px; font-size: 15px; padding: 6px 8px !important; }
+  .dial { display: grid; grid-template-columns: 96px 1fr 38px; gap: 8px; align-items: center; margin: 5px 0; }
+  .dial label { font-size: 12px; color: var(--dim); }
+  .dial output { font-size: 11.5px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .dialHead { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 10px 0 2px; }
+  @media (max-width: 900px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 44vh auto auto; overflow: auto; height: auto; }
+    #stage { grid-row: 1; height: 44vh; position: sticky; top: 0; z-index: 2; }
+    .col.left { grid-row: 2; max-height: 60vh; border-right: 0; }
+    .col.right { grid-row: 3; border-left: 0; overflow: visible; }
+  }
+</style>
+</head>
+<body>
+
+<section class="col left" aria-label="Tags">
+  <div class="head"><h1>Playground</h1><a href="/">← Player</a></div>
+  <ol id="tags" class="tags"></ol>
+  <div class="examples">
+    <div class="row" style="justify-content: space-between"><h2 style="margin: 4px 0" id="exHead">Songs</h2><button class="btn" id="reroll" type="button">Other songs</button></div>
+    <div id="examples"></div>
+  </div>
+</section>
+
+<main id="stage" aria-label="Preview">
+  <canvas id="ring"></canvas>
+  <div class="now">
+    <button class="ico" id="playBtn" type="button" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4.5v15L19.5 12z"/></svg></button>
+    <div class="txt"><div class="t1" id="nowTitle">Pick a tag, then a song</div><div class="t2" id="nowSub">Songs start a quarter of the way in, where it usually gets going</div></div>
+  </div>
+</main>
+
+<section class="col right" aria-label="Look">
+  <div class="form">
+    <div class="explore" aria-label="Explore">
+      <div class="dial"><label for="temp">Temperature</label><input id="temp" type="range" min="0" max="1" step="0.05" value="0.35"><output id="tempOut">0.35</output></div>
+      <div class="row">
+        <button class="btn" id="mutate" type="button" title="M">Mutate</button>
+        <button class="btn" id="surprise" type="button" title="R">Surprise me</button>
+        <span style="flex:1"></span>
+        <button class="btn vote" id="voteUp" type="button" title="↑ I like this" aria-label="I like this">👍</button>
+        <button class="btn vote" id="voteDown" type="button" title="↓ Not for me (and try another)" aria-label="Not for me">👎</button>
+      </div>
+      <p class="hint" id="voteStatus">Low temperature nudges the dials; high temperature swaps effects, cameras and colours too. 👍/👎 teach the song-look generator. Keys: M, R, ↑, ↓.</p>
+    </div>
+    <h2 id="palHead">Palettes</h2>
+    <div id="palList"></div>
+    <h2 id="editHead">New palette</h2>
+    <p class="from" id="from" hidden></p>
+    <div class="field"><label for="f-name">Name</label><input id="f-name" type="text" placeholder="e.g. Neon storm"></div>
+    <div class="field"><label for="f-preset">Start from</label><select id="f-preset"><option value="">—</option></select></div>
+    <h3 class="grp">Shape &amp; space</h3>
+    <div class="field"><label for="f-space">Space</label><select id="f-space"></select></div>
+    <div class="field"><label for="f-shape">Shape</label><select id="f-shape"></select></div>
+    <div class="field"><label for="f-morph">Morph</label><select id="f-morph"></select></div>
+    <div class="field"><label for="f-particles">Particles</label><select id="f-particles"></select></div>
+    <div id="x-shape"></div>
+    <h3 class="grp">Color</h3>
+    <div class="field"><label for="f-era">Era</label><select id="f-era"></select></div>
+    <div class="field"><label for="f-color">Color</label><select id="f-color"></select></div>
+    <div class="field"><label for="f-secondColor">Second color</label><select id="f-secondColor"></select></div>
+    <div class="field" style="align-items: start"><label>Your colors</label><div>
+      <div class="swatches" id="f-colors"></div>
+      <div class="row"><button class="btn small" id="addColor" type="button">+ Add color</button><button class="btn small" id="clearColors" type="button">Use the named color</button></div>
+    </div></div>
+    <div class="field"><label for="f-accent">Drop accent</label><div class="row"><input id="f-accent" type="color" value="#c6ff00" aria-label="Accent color"><label class="inl"><input id="f-accentOn" type="checkbox"> use my own</label></div></div>
+    <div class="field"><label for="f-colorBy">Color by</label><select id="f-colorBy"></select></div>
+    <div class="field" style="align-items: start"><label>Color effects</label><div class="chips" id="f-colorFx"></div></div>
+    <div class="checks"><label><input id="f-shiftOnDrops" type="checkbox"> Shift colors on drops</label></div>
+    <details open><summary>Color ideas</summary>
+      <div class="presetHead" id="feelHead">For this song</div><div class="presets" id="feelPresets"><p class="empty">Play a song to get ideas matched to how it feels.</p></div>
+      <div class="presetHead">Curated</div><div class="presets" id="curPresets"></div>
+    </details>
+    <h3 class="grp">Effects</h3>
+    <div class="field" style="align-items: start"><label>Shaders</label><div class="chips" id="f-shaders"></div></div>
+    <div class="field"><label for="f-camera">Camera motion</label><select id="f-camera"></select></div>
+    <div id="x-camera"></div>
+    <div id="x-fx"></div>
+    <div class="checks"><label><input id="f-motionBlur" type="checkbox"> Motion blur</label></div>
+    <h3 class="grp">Dials</h3>
+    <div id="dials"></div>
+    <details><summary>Also use this palette for other tags</summary><div class="alsotags" id="alsoTags"></div></details>
+    <div class="row" style="margin-top: 12px">
+      <button class="btn primary" id="save" type="button">Save palette</button>
+      <button class="btn" id="saveNew" type="button" hidden>Save as a copy</button>
+      <button class="btn" id="newBtn" type="button">New</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+  </div>
+</section>
+
+<audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+<script type="module" src="lab.js"></script>
+</body>
+</html>

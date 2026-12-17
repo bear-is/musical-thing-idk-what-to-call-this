@@ -1,0 +1,5 @@
+# + torch (CUDA build, see requirements.txt)
+transformers>=5
+av
+numpy
+requests

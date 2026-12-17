@@ -1,0 +1,88 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>render harness</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<!-- Deterministic renderer for ring.js: a virtual clock + an AnalyserNode clone fed from a decoded song.
+     Driven by render.py (Playwright). Query: ?web=/jobs/x/web&song=/songs/song.m4a&w=960&h=540&fps=30
+     The page exposes window.setup(spec) and window.step(nFrames, capture) -> [jpeg dataURL...]. -->
+<script>
+  // Virtual clock: ring.js must never see real time, or renders aren't repeatable.
+  window.__VT = 0; window.__cbs = [];
+  performance.now = () => window.__VT;
+  Date.now = () => 1.7e12 + window.__VT;
+  window.requestAnimationFrame = cb => { window.__cbs.push(cb); return window.__cbs.length; };
+  window.cancelAnimationFrame = () => {};
+</script>
+</head><body><canvas id="c"></canvas>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 960, H = +q.get("h") || 540;
+const cv = document.getElementById("c");
+cv.style.width = W + "px"; cv.style.height = H + "px";
+Object.defineProperty(window, "devicePixelRatio", { get: () => 1 });
+
+// ---- AnalyserNode clone (Blackman window, |X|/N, time smoothing, dB -> byte), same maths as the spec ----
+function makeAnalyser(samples, rate) {
+  const N = 4096, half = N / 2, re = new Float64Array(N), im = new Float64Array(N), win = new Float64Array(N), prev = new Float64Array(half);
+  for (let i = 0; i < N; i++) win[i] = 0.42 - 0.5 * Math.cos(2 * Math.PI * i / N) + 0.08 * Math.cos(4 * Math.PI * i / N);
+  const rev = new Uint32Array(N); for (let i = 0, b = Math.log2(N); i < N; i++) { let r = 0; for (let k = 0; k < b; k++) r |= ((i >> k) & 1) << (b - 1 - k); rev[i] = r; }
+  function fft() {
+    for (let i = 0; i < N; i++) if (rev[i] > i) { let t = re[i]; re[i] = re[rev[i]]; re[rev[i]] = t; t = im[i]; im[i] = im[rev[i]]; im[rev[i]] = t; }
+    for (let s = 2; s <= N; s *= 2) { const a = -2 * Math.PI / s, wr = Math.cos(a), wi = Math.sin(a);
+      for (let k = 0; k < N; k += s) { let cr = 1, ci = 0;
+        for (let j = 0; j < s / 2; j++) { const u = k + j, v = u + s / 2, tr = re[v] * cr - im[v] * ci, ti = re[v] * ci + im[v] * cr;
+          re[v] = re[u] - tr; im[v] = im[u] - ti; re[u] += tr; im[u] += ti; const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } } }
+  }
+  const an = { context: { sampleRate: rate }, fftSize: N, frequencyBinCount: half, smoothingTimeConstant: 0.5, minDecibels: -80, maxDecibels: -18, time: 0,
+    getByteFrequencyData(out) {
+      const end = Math.floor(an.time * rate);
+      for (let i = 0; i < N; i++) { const k = end - N + i; re[i] = (k >= 0 && k < samples.length ? samples[k] : 0) * win[i]; im[i] = 0; }
+      fft();
+      const tau = an.smoothingTimeConstant, lo = an.minDecibels, span = an.maxDecibels - lo;
+      for (let i = 0; i < half && i < out.length; i++) {
+        prev[i] = tau * prev[i] + (1 - tau) * Math.hypot(re[i], im[i]) / N;
+        const db = prev[i] > 0 ? 20 * Math.log10(prev[i]) : -1000;
+        out[i] = Math.max(0, Math.min(255, Math.floor(255 * (db - lo) / span)));
+      }
+    },
+    getFloatFrequencyData(out) { const b = new Uint8Array(half); an.getByteFrequencyData(b); for (let i = 0; i < out.length; i++) out[i] = an.minDecibels + b[i] / 255 * (an.maxDecibels - an.minDecibels); },
+  };
+  return an;
+}
+
+let ring, an, fps = +q.get("fps") || 30, t0 = 0, events = [], evI = 0, LOOKS = {};
+window.setup = async spec => {
+  const mod = await import((spec.web || q.get("web") || "/web") + "/ring.js");
+  LOOKS = mod.LOOKS || {};
+  const buf = await (await fetch(spec.song)).arrayBuffer();
+  const ac = new OfflineAudioContext(1, 48000, 48000);
+  const audio = await ac.decodeAudioData(buf);
+  const mono = new Float32Array(audio.length);
+  for (let c = 0; c < audio.numberOfChannels; c++) { const d = audio.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / audio.numberOfChannels; }
+  an = makeAnalyser(mono, audio.sampleRate);
+  cv.width = W; cv.height = H;
+  ring = mod.createRing(cv, { analyser: () => an, playing: () => true });
+  window.ring = ring; window.ringModule = mod;
+  const look = l => typeof l === "string" ? LOOKS[l] : (l.preset ? { ...LOOKS[l.preset], ...l, preset: undefined } : l);
+  window.__look = look;
+  if (spec.look) ring.setLook(look(spec.look));
+  if (ring.snap) ring.snap();
+  fps = spec.fps || fps; t0 = spec.t0 || 0;
+  events = (spec.events || []).slice().sort((a, b) => a[0] - b[0]); evI = 0;
+  window.__songT = t0 - (spec.warmup ?? 6);
+  // gl info for the log
+  const gl = cv.getContext("webgl2"); const ext = gl && gl.getExtension("WEBGL_debug_renderer_info");
+  return { duration: audio.duration, renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "?" };
+};
+window.step = (n, capture, quality = 0.85) => {
+  const out = [];
+  for (let f = 0; f < n; f++) {
+    window.__VT += 1000 / fps; window.__songT += 1 / fps; an.time = Math.max(0, window.__songT);
+    while (evI < events.length && events[evI][0] <= window.__songT) { const e = events[evI++][1]; if (e.call) ring[e.call]?.(...(e.args || [])); else ring.setLook(window.__look(e)); }
+    const cbs = window.__cbs; window.__cbs = []; for (const cb of cbs) cb(window.__VT);
+    if (capture) out.push(cv.toDataURL("image/jpeg", quality));
+  }
+  return out;
+};
+window.songTime = () => window.__songT;
+window.harnessReady = true;
+</script></body></html>

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06060b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Music</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="immersive">
+
+<!-- the visualizer: full screen by default; Q shrinks it into the card slot in the right panel -->
+<div id="stage" aria-label="Visualizer" role="img">
+  <canvas id="ring"></canvas>
+</div>
+
+<!-- ============ immersive overlay (full screen mode) ============ -->
+<div id="imm" aria-label="Player">
+  <div class="imm-top">
+    <button class="lyr-toggle" id="lyricsToggle" type="button" aria-pressed="true" title="Lyrics on / off (L)"><span class="dot"></span>Lyrics <b>on</b></button>
+    <button class="chip-btn" id="immNote" type="button" title="Note something that needs fixing (N)">✎ Note</button>
+    <button class="chip-btn" id="immShrink" type="button" title="Show the library (Q)"><kbd>Q</kbd> Library</button>
+  </div>
+  <div class="imm-hello" id="immHello"><div class="t" id="helloTitle"></div><div class="a" id="helloArtist"></div></div>
+  <div class="imm-bottom">
+    <div class="imm-np">
+      <div class="art" id="immArt"></div>
+      <div class="imm-text"><div class="imm-title" id="immTitle">Nothing playing</div><div class="imm-artist" id="immArtist">Press Q to pick something</div></div>
+    </div>
+    <div class="imm-transport">
+      <button class="ico" data-act="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button class="ico big" data-act="toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24" class="i-play"><path d="M7 4.5v15L19.5 12z"/></svg><svg viewBox="0 0 24 24" class="i-pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      <button class="ico" data-act="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+    </div>
+    <div class="imm-seek"><span class="t" data-cur>0:00</span><div class="track" data-seek><div class="fill"></div><div class="knob"></div></div><span class="t" data-dur>0:00</span></div>
+  </div>
+</div>
+
+<!-- ============ app shell (Q) ============ -->
+<div id="shell">
+  <nav id="side" aria-label="Main">
+    <div class="brand"><span class="logo"></span>Music</div>
+    <button class="nav" data-go="songs" aria-current="page"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs</button>
+    <button class="nav" data-go="artists"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Artists</button>
+    <button class="nav" data-go="albums"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="4"/></svg>Albums</button>
+    <button class="nav" data-go="playlists"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 12h13M3 18h8M17 14v7l5-3.5z"/></svg>Playlists</button>
+    <button class="nav" data-go="liked"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Liked</button>
+    <button class="nav" data-go="queue"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Queue <span class="badge" id="qCount" hidden></span></button>
+    <div class="nav-sep"></div>
+    <button class="nav" data-go="advanced"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Advanced <span class="badge" id="advCount" hidden></span></button>
+    <div class="side-foot"><kbd>Q</kbd> full screen · <kbd>?</kbd> shortcuts</div>
+  </nav>
+
+  <main id="main" aria-live="polite">
+    <header class="main-head">
+      <div class="crumbs" id="crumbs"></div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="q" type="search" placeholder="Search songs, artists, albums" autocomplete="off" spellcheck="false" aria-label="Search">
+        <kbd>/</kbd>
+      </div>
+    </header>
+    <div id="view" class="view"></div>
+  </main>
+
+  <aside id="right" aria-label="Now playing">
+    <div class="card-slot" id="slot" title="Full screen (Q)"></div>
+    <div class="np-card">
+      <div class="np-title" id="npTitle">Nothing playing</div>
+      <div class="np-artist" id="npArtist">—</div>
+      <div class="np-actions">
+        <button class="ico" id="likeBtn" aria-label="Like" title="Like"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+        <button class="ico" id="dislikeBtn" aria-label="Don't want this song" title="Don't want this (removal queue, you confirm later)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8"/></svg></button>
+        <button class="ico" id="editLyricsBtn" aria-label="Edit lyrics" title="Edit lyrics"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+        <button class="ico" id="noteBtn" aria-label="Note a problem" title="Note something that needs fixing (N)"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg></button>
+      </div>
+    </div>
+    <div class="upnext">
+      <div class="upnext-head"><span>Up next</span><button class="link" data-go="queue">Queue</button></div>
+      <ol id="upNext" class="mini-list"></ol>
+    </div>
+  </aside>
+
+  <footer id="bar" aria-label="Player controls">
+    <div class="bar-np">
+      <div class="art" id="barArt"></div>
+      <div class="bar-text"><div class="bar-title" id="barTitle">Nothing playing</div><div class="bar-artist" id="barArtist">—</div></div>
+    </div>
+    <div class="bar-mid">
+      <div class="buttons">
+        <button class="ico sm" id="shuffleBtn" aria-label="Shuffle" aria-pressed="false" title="Shuffle (S)"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+        <button class="ico" data-act="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+        <button class="ico big" data-act="toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24" class="i-play"><path d="M7 4.5v15L19.5 12z"/></svg><svg viewBox="0 0 24 24" class="i-pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+        <button class="ico" data-act="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+        <button class="ico sm" id="repeatBtn" aria-label="Repeat" data-mode="off" title="Repeat (R)"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg><span class="one">1</span></button>
+      </div>
+      <div class="seek"><span class="t" data-cur>0:00</span><div class="track" data-seek><div class="fill"></div><div class="knob"></div></div><span class="t" data-dur>0:00</span></div>
+    </div>
+    <div class="bar-right">
+      <button class="lyr-toggle sm" data-lyr-toggle type="button" title="Lyrics on / off (L)"><span class="dot"></span>Lyrics</button>
+      <button class="ico sm" id="muteBtn" aria-label="Mute" title="Mute (M)"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w1" d="M16 9a4 4 0 0 1 0 6"/><path class="w2" d="M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+      <div class="vol track" id="vol" data-vol><div class="fill"></div><div class="knob"></div></div>
+      <button class="ico sm" id="fullBtn" aria-label="Full screen visualizer" title="Full screen (Q)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </footer>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="menu" class="menu" role="menu" hidden></div>
+
+<!-- note something that needs fixing -->
+<dialog id="noteDlg" class="dlg" aria-labelledby="noteTitle">
+  <form method="dialog" class="dlg-body">
+    <h2 id="noteTitle">What needs fixing?</h2>
+    <p class="dlg-sub" id="noteCtx"></p>
+    <div class="seg" id="noteArea" role="radiogroup" aria-label="Area">
+      <button type="button" data-v="visualizer" aria-checked="true" role="radio">Visualizer</button>
+      <button type="button" data-v="lyrics" role="radio" aria-checked="false">Lyrics</button>
+      <button type="button" data-v="library" role="radio" aria-checked="false">Library</button>
+      <button type="button" data-v="player" role="radio" aria-checked="false">Player</button>
+      <button type="button" data-v="other" role="radio" aria-checked="false">Other</button>
+    </div>
+    <textarea id="noteText" rows="4" placeholder="e.g. the smoke looks flat on this song, lyrics are a beat late here…"></textarea>
+    <div class="dlg-foot"><span class="hint">Saved with the song, the time and the look. <kbd>⌘</kbd><kbd>Enter</kbd> saves.</span>
+      <button class="pill" value="cancel">Cancel</button><button type="button" class="pill primary" id="noteSave">Save note</button></div>
+  </form>
+</dialog>
+
+<!-- keyboard shortcuts -->
+<dialog id="keysDlg" class="dlg" aria-labelledby="keysTitle">
+  <form method="dialog" class="dlg-body">
+    <h2 id="keysTitle">Shortcuts</h2>
+    <dl class="keys">
+      <dt><kbd>Space</kbd></dt><dd>Play / pause</dd>
+      <dt><kbd>Q</kbd></dt><dd>Full screen visualizer ↔ library</dd>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Back / forward 5 s</dd>
+      <dt><kbd>⇧</kbd><kbd>←</kbd> <kbd>⇧</kbd><kbd>→</kbd></dt><dd>Previous / next song</dd>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Volume</dd>
+      <dt><kbd>M</kbd></dt><dd>Mute</dd>
+      <dt><kbd>S</kbd> <kbd>R</kbd></dt><dd>Shuffle / repeat</dd>
+      <dt><kbd>L</kbd></dt><dd>Lyrics on / off</dd>
+      <dt><kbd>N</kbd></dt><dd>Note something that needs fixing</dd>
+      <dt><kbd>F</kbd></dt><dd>Browser full screen</dd>
+      <dt><kbd>/</kbd></dt><dd>Search</dd>
+      <dt><kbd>?</kbd></dt><dd>This list</dd>
+    </dl>
+    <div class="dlg-foot"><button class="pill primary" value="cancel">Done</button></div>
+  </form>
+</dialog>
+
+<!-- lyrics editor -->
+<dialog id="lyrEditor" class="dlg wide" aria-labelledby="leTitle">
+  <form method="dialog" class="le">
+    <div class="le-head">
+      <div><h2 id="leTitle">Edit lyrics</h2><p class="dlg-sub" id="leSub"></p></div>
+      <button class="ico" value="cancel" aria-label="Close">✕</button>
+    </div>
+    <div class="le-tools">
+      <button type="button" class="pill" id="leAdd">+ Line at the current time</button>
+      <button type="button" class="pill" id="leEarlier">All 0.1 s earlier</button>
+      <button type="button" class="pill" id="leLater">All 0.1 s later</button>
+      <label class="le-instr"><input type="checkbox" id="leInstr"> No lyrics (instrumental)</label>
+    </div>
+    <p class="hint le-hint">Play the song and press ⏱ as each line starts to fix its timing. ▶ jumps there. Word timing is redone after you save.</p>
+    <ol class="le-lines" id="leLines"></ol>
+    <div class="dlg-foot"><span class="hint" id="leStatus" role="status"></span>
+      <button class="pill" value="cancel">Cancel</button><button type="button" class="pill primary" id="leSave">Save</button></div>
+  </form>
+</dialog>
+
+<audio id="audio" preload="auto"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>

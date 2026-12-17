@@ -1,0 +1,9 @@
+# Optional GPU pipelines. Each group is its own virtualenv because the transformers versions conflict.
+# Install torch first from the CUDA index that matches your GPU, e.g.:
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128
+# Then pick the file for the step you want:
+#   requirements-tags.txt    tag_audio.py, dump_labels.py         (.venv)        MAEST Discogs styles
+#   requirements-clap.txt    clap_audio.py, vocal_clap.py         (.venv-clap)   CLAP moods / embeddings
+#   requirements-lyrics.txt  transcribe.py, align_words.py        (.venv-lyrics) Demucs + Whisper + MMS forced alignment
+#   requirements-struct.txt  song_script.py, plot_script.py       (.venv-struct) beats, sections, drops
+# All of them read songs from the player server: set MUSIC_API (default http://localhost:8090).
